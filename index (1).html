@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-scale="m" data-motion="full" data-hints="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARCADE</title>
+<meta name="description" content="ARCADE — a lightweight console-style launcher for your browser games.">
+<meta name="theme-color" content="#050b1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ARCADE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script>
+/* Decide BEFORE first paint whether the startup animation plays,
+   so the dashboard never flashes underneath it. */
+(function () {
+  var d = document.documentElement;
+  try {
+    var s = JSON.parse(localStorage.getItem('arcade.v1.settings') || '{}') || {};
+    var rm = s.motion === 'on' ||
+      (s.motion !== 'off' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    d.setAttribute('data-motion', rm ? 'reduce' : 'full');
+    if (s.scale) d.setAttribute('data-scale', s.scale);
+    if (s.hints) d.setAttribute('data-hints', s.hints);
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var back = nav && nav.type === 'back_forward';
+    if (s.ambient === false) d.setAttribute('data-ambient', 'off');
+    d.setAttribute('data-fx', s.fx === 'lite' ? 'lite' : 'rich');
+    var ui = JSON.parse(localStorage.getItem('arcade.v1.ui') || 'null');
+    var ret = ui && ui.fromGame && (Date.now() - (ui.ts || 0)) < 6 * 3600 * 1000;   // coming back from a game: skip the intro
+    if (s.startup !== false && !rm && !back && !ret) d.classList.add('booting');
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<!-- Shared SVG symbols (original ARCADE mark) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gMark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6f3ff"/>
+      <stop offset="1" stop-color="#4da3ff"/>
+    </linearGradient>
+    <linearGradient id="gBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4da3ff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#4da3ff" stop-opacity="0"/>
+    </linearGradient>
+    <symbol id="mark" viewBox="0 0 64 64">
+      <path d="M13 53 L32 11 L51 53" fill="none" stroke="url(#gMark)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="2" y="36.5" width="60" height="3" rx="1.5" fill="url(#gBar)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Startup animation (only shown while <html class="booting">) -->
+<div id="boot" aria-hidden="true">
+  <div class="boot-glow"></div>
+  <div class="boot-bloom"></div>
+  <div class="boot-line"></div>
+  <div class="boot-load"><i></i></div>
+  <div class="boot-logo-out">
+    <div class="boot-logo">
+      <svg class="boot-mark" viewBox="0 0 64 64"><use href="#mark"/></svg>
+      <div class="boot-word">
+        <span style="--i:0">A</span><span style="--i:1">R</span><span style="--i:2">C</span><span style="--i:3">A</span><span style="--i:4">D</span><span style="--i:5">E</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="bg" aria-hidden="true"><i class="bg-a"></i><i class="bg-b"></i></div>
+
+  <header id="top">
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg><b>ARCADE</b></div>
+    <nav id="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" data-f data-act="tab" data-view="home" data-key="tab:home">Home</button>
+      <button class="tab" role="tab" data-f data-act="tab" data-view="library" data-key="tab:library">Library</button>
+      <button class="tab" role="tab" data-f data-act="tab" data-view="favorites" data-key="tab:favorites">Favorites</button>
+      <button class="tab" role="tab" data-f data-act="tab" data-view="controller" data-key="tab:controller">Controller</button>
+      <button class="tab" role="tab" data-f data-act="tab" data-view="settings" data-key="tab:settings">Settings</button>
+    </nav>
+    <div class="status">
+      <i id="pad-dot" class="dot"></i>
+      <span id="pad-label">No controller</span>
+      <span id="sys"></span>
+      <span id="date"></span>
+      <time id="clock"></time>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section class="view" id="view-home" data-view="home" hidden></section>
+    <section class="view rail-view" id="view-library" data-view="library" hidden></section>
+    <section class="view rail-view" id="view-favorites" data-view="favorites" hidden></section>
+    <section class="view" id="view-controller" data-view="controller" hidden></section>
+    <section class="view" id="view-settings" data-view="settings" hidden></section>
+  </main>
+
+  <footer id="hints"></footer>
+</div>
+
+<div id="gameview" hidden>
+  <div class="gv-bar">
+    <button class="btn" data-f data-act="gvExit" data-key="gv:exit">✕ Exit game</button>
+    <b id="gv-title"></b>
+    <button class="btn" data-f data-act="gvTab" data-key="gv:tab">↗ New tab</button>
+    <button class="btn" data-f data-act="gvMenu" data-key="gv:menu">☰ Menu</button>
+  </div>
+  <iframe id="gv-frame" title="Game" allow="fullscreen; gamepad; autoplay; accelerometer; gyroscope; clipboard-write"></iframe>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#02040a;color:#9fb2d6;font:16px sans-serif;text-align:center;padding:2rem">ARCADE needs JavaScript to run.</p></noscript>
+
+<script src="script.js" defer></script>
+</body>
+</html>
